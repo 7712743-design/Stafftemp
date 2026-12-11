@@ -81,7 +81,7 @@
       <input type="month" id="month">
       <button class="pri" onclick="report()">開啟月報表</button>
     </div>
-    <div id="repMsg" style="font-size:13px;color:var(--mute);margin-top:6px">每次登記都會自動更新值周日誌試算表裡的「體溫月報-年-月」分頁（格式同紙本，可列印給主管核章）。這裡可以取得連結或重新整理。</div>
+    <div id="repMsg" style="font-size:13px;color:var(--mute);margin-top:6px">每次登記都會自動更新「工作人員體溫」試算表裡該月的分頁（例如 2026-12），格式與紙本相同，可列印給主管核章。這裡可以取得連結。</div>
   </div>
 </main>
 <div class="msg" id="msg">讀取中…</div>
@@ -102,8 +102,8 @@
 </div>
 
 <script>
-/* 工作人員體溫登記：資料存在值周日誌的 Google 試算表（「工作人員體溫」分頁），不需要安全碼 */
-const API_URL = 'https://script.google.com/macros/s/AKfycbzOfkktuBcIethBWwHez-jttPXE-Vn37_8I8Rl8wSwiFDanbVohXYHKE9X0WSovw43r/exec';
+/* 工作人員體溫登記：資料存在獨立的「工作人員體溫」Google 試算表，不需要安全碼 */
+const API_URL = 'https://script.google.com/macros/s/AKfycbws4R2Mq7TiEUfm58yOMJWtAHk-BlYMSerXlDhYWEk6TCTHlN_W-bZRM3BPb9hcyriYlw/exec';
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, '0');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
