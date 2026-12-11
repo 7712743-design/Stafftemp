@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>工作人員體溫</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2d6a4f">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="工作人員體溫">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<style>
+  :root{--bg:#eef3ef;--card:#fff;--ink:#23332b;--mute:#7d8a83;--line:#dbe4de;--green:#2d6a4f;--red:#b5451b;--amber:#b7791f}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;font-size:15px}
+  header{position:sticky;top:0;z-index:5;background:var(--green);color:#fff;padding:12px 14px;padding-top:max(12px,env(safe-area-inset-top))}
+  header h1{margin:0;font-size:19px;letter-spacing:2px}
+  header .sub{font-size:12px;opacity:.85;margin-top:2px}
+  main{max-width:760px;margin:0 auto;padding:12px 12px 90px}
+  .box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  input,button{font-family:inherit;font-size:15px}
+  input[type=date],input[type=month]{border:1px solid var(--line);border-radius:8px;padding:7px 8px;background:#fafcfb}
+  button{cursor:pointer;border-radius:8px;border:1px solid var(--line);background:#fff;padding:7px 11px}
+  button.pri{background:var(--green);color:#fff;border-color:var(--green)}
+  .prog{display:flex;align-items:center;gap:12px}
+  .prog b{font-size:30px;color:var(--green)}
+  .bar{flex:1;height:10px;background:#e3ebe6;border-radius:9px;overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--green);width:0}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+  .p{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:10px 6px;text-align:center;cursor:pointer;user-select:none}
+  .p:active{transform:scale(.97)}
+  .p .n{font-size:17px;font-weight:700}
+  .p .t{font-size:20px;font-weight:800;margin-top:4px;font-family:ui-monospace,monospace}
+  .p .s{font-size:12px;color:var(--mute);min-height:16px}
+  .p.done{border-color:var(--green);background:#f3faf6}.p.done .t{color:var(--green)}
+  .p.hot{border-color:var(--red);background:#fdf0eb}.p.hot .t{color:var(--red)}
+  .p.wait .s::after{content:' ⏳'}
+  .tag{display:inline-block;font-size:11px;color:#8a5a12;background:#fdf3e1;border-radius:6px;padding:0 5px;margin-left:3px;vertical-align:middle}
+  h2{font-size:14px;color:var(--mute);letter-spacing:2px;margin:16px 2px 8px}
+  .msg{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 14px;padding-bottom:max(10px,env(safe-area-inset-bottom));font-size:13px;color:var(--mute);text-align:center;z-index:6}
+  .msg.bad{background:#fdf3e1;color:#8a5a12;font-weight:600}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:9}
+  .modal.show{display:flex}
+  .sheet{background:#fff;border-radius:16px 16px 0 0;padding:16px;width:min(100%,520px);padding-bottom:max(16px,env(safe-area-inset-bottom))}
+  .sheet h3{margin:0 0 10px;font-size:20px}
+  #tIn{width:100%;font-size:34px;font-weight:800;text-align:center;padding:10px;border:2px solid var(--line);border-radius:12px;font-family:ui-monospace,monospace}
+  .quick{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:10px 0}
+  .quick button{padding:10px 0;font-size:16px;font-family:ui-monospace,monospace}
+  .warn{background:var(--red);color:#fff;border-radius:8px;padding:8px 10px;font-size:14px;margin-top:8px;display:none}
+  .acts{display:flex;gap:8px;margin-top:10px}.acts button{flex:1;padding:12px 0;font-size:16px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🌡 工作人員體溫</h1>
+  <div class="sub" id="sub"></div>
+</header>
+<main>
+  <div class="box">
+    <div class="row">
+      <span>日期</span><input type="date" id="date">
+      <button onclick="shift(-1)">◀</button><button onclick="shift(1)">▶</button><button onclick="goToday()">今日</button>
+    </div>
+    <div class="prog" style="margin-top:12px">
+      <b id="cnt">0</b><span id="tot" style="color:var(--mute)">/ 0 已登記</span>
+      <div class="bar"><i id="barI"></i></div>
+    </div>
+    <div id="hotList" style="color:var(--red);font-size:14px;margin-top:6px"></div>
+  </div>
+
+  <h2>點自己的名字登記體溫</h2>
+  <div class="grid" id="grid"></div>
+
+  <h2>月報表</h2>
+  <div class="box">
+    <div class="row">
+      <input type="month" id="month">
+      <button class="pri" onclick="report()">開啟月報表</button>
+    </div>
+    <div id="repMsg" style="font-size:13px;color:var(--mute);margin-top:6px">每次登記都會自動更新值周日誌試算表裡的「體溫月報-年-月」分頁（格式同紙本，可列印給主管核章）。這裡可以取得連結或重新整理。</div>
+  </div>
+</main>
+<div class="msg" id="msg">讀取中…</div>
+
+<div class="modal" id="modal" onclick="if(event.target===this)closeM()">
+  <div class="sheet">
+    <h3 id="mName"></h3>
+    <input id="tIn" type="number" inputmode="decimal" step="0.1" min="34" max="43" placeholder="36.5" oninput="checkHot()" onkeydown="if(event.key==='Enter')okT()">
+    <div style="font-size:12px;color:var(--mute);text-align:center;margin-top:4px">點常用溫度，或輸入到小數一位，會自動儲存</div>
+    <div class="quick" id="quick"></div>
+    <div class="warn" id="mWarn">⚠ 體溫 37.5°C 以上，請回報主管並依規定處理</div>
+    <div class="acts">
+      <button onclick="clearT()">清除</button>
+      <button onclick="closeM()">取消</button>
+      <button class="pri" onclick="okT()">儲存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* 工作人員體溫登記：資料存在值周日誌的 Google 試算表（「工作人員體溫」分頁），不需要安全碼 */
+const API_URL = 'https://script.google.com/macros/s/AKfycbzOfkktuBcIethBWwHez-jttPXE-Vn37_8I8Rl8wSwiFDanbVohXYHKE9X0WSovw43r/exec';
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2, '0');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const localToday = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()); };
+function store(k, v){ try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+
+let STAFF = [], REC = {}, FEVER = 37.5, CUR = null;
+
+async function api(fn, args){
+  const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ fn, args }) });
+  let out; try { out = await res.json(); } catch (e) { throw new Error('伺服器沒有回應正確資料'); }
+  if (!out.ok) throw new Error(out.error);
+  return out.data;
+}
+
+/* ── 讀取 ── */
+function load(silent){
+  const date = $('date').value;
+  if (!silent) setMsg('讀取中…');
+  api('getStaffTemp', [date]).then(d => {
+    if (date !== $('date').value) return;
+    STAFF = d.staff; FEVER = d.fever || 37.5; REC = d.records || {};
+    store('st_staff', JSON.stringify(STAFF)); store('st_day_' + date, JSON.stringify(REC));
+    render(); if (!silent) setMsg(qGet().length ? '' : '✓ 已更新');
+    updNet();
+  }).catch(e => {
+    try { STAFF = JSON.parse(store('st_staff') || '[]'); REC = JSON.parse(store('st_day_' + date) || '{}'); } catch (x) {}
+    render(); setMsg('📴 目前離線，顯示手機上的資料（登記會先存在手機，有網路時自動上傳）', true);
+  });
+}
+function render(){
+  const date = $('date').value, pend = {};
+  qGet().filter(q => q.date === date).forEach(q => { pend[q.name] = q; });
+  let cnt = 0; const hot = [];
+  $('grid').innerHTML = STAFF.map((s, i) => {
+    const r = pend[s.name] ? (pend[s.name].temp === '' ? null : pend[s.name]) : REC[s.name];
+    const t = r && r.temp !== '' ? Number(r.temp) : null;
+    if (t != null) { cnt++; if (t >= FEVER) hot.push(s.name + ' ' + t.toFixed(1) + '°C'); }
+    const cls = t == null ? '' : (t >= FEVER ? 'hot' : 'done');
+    return `<div class="p ${cls} ${pend[s.name] ? 'wait' : ''}" onclick="openM(${i})">
+      <div class="n">${esc(s.name)}${s.partTime ? '<span class="tag">兼職</span>' : ''}</div>
+      <div class="t">${t == null ? '—' : t.toFixed(1)}</div>
+      <div class="s">${r && r.time ? esc(r.time) : '未登記'}</div></div>`;
+  }).join('');
+  $('cnt').textContent = cnt; $('tot').textContent = '/ ' + STAFF.length + ' 已登記';
+  $('barI').style.width = STAFF.length ? (cnt / STAFF.length * 100) + '%' : 0;
+  $('hotList').textContent = hot.length ? '⚠ 體溫異常：' + hot.join('、') : '';
+  const d = new Date(date + 'T00:00:00');
+  $('sub').textContent = d.getFullYear() + '年' + (d.getMonth()+1) + '月' + d.getDate() + '日（星期' + '日一二三四五六'[d.getDay()] + '）';
+}
+
+/* ── 登記 ── */
+function openM(i){
+  CUR = STAFF[i];
+  const r = REC[CUR.name];
+  $('mName').textContent = CUR.name + (CUR.partTime ? '（兼職）' : '');
+  $('tIn').value = r && r.temp ? r.temp : '';
+  $('quick').innerHTML = ['35.8','36.0','36.1','36.2','36.3','36.4','36.5','36.6','36.7','36.8']
+    .map(v => `<button onclick="pick('${v}')">${v}</button>`).join(''); // 點常用溫度＝直接儲存
+  checkHot();
+  $('modal').classList.add('show');
+  setTimeout(() => $('tIn').focus(), 80);
+}
+function closeM(){ clearTimeout(typeTimer); $('modal').classList.remove('show'); CUR = null; }
+function pick(v){ $('tIn').value = v; checkHot(); okT(); }
+/* 自動儲存：輸入到小數一位（例如 36.5）後 1 秒自動存；體溫偏高時先讓人看到警示，2.5 秒後才存 */
+let typeTimer = null;
+function checkHot(){
+  const raw = $('tIn').value.trim(), v = Number(raw), hot = v >= FEVER;
+  $('mWarn').style.display = hot ? 'block' : 'none';
+  clearTimeout(typeTimer);
+  if (/^\d{2}\.\d$/.test(raw) && v >= 34 && v <= 43) typeTimer = setTimeout(okT, hot ? 2500 : 1000);
+}
+function okT(){
+  clearTimeout(typeTimer);
+  if (!CUR) return;
+  const v = $('tIn').value.trim(), t = Number(v);
+  if (!v || !(t >= 34 && t <= 43)) { $('tIn').focus(); return; }
+  const n = new Date();
+  enqueue({ date: $('date').value, name: CUR.name, temp: t.toFixed(1), time: pad(n.getHours()) + ':' + pad(n.getMinutes()) });
+  const name = CUR.name; closeM(); render();
+  setMsg('✓ ' + name + ' ' + t.toFixed(1) + '°C 已登記' + (navigator.onLine ? '，上傳中…' : '（離線，恢復網路後自動上傳）'));
+}
+function clearT(){
+  if (!CUR) return;
+  enqueue({ date: $('date').value, name: CUR.name, temp: '', time: '' });
+  const name = CUR.name; closeM(); render(); setMsg('已清除 ' + name + ' 的登記');
+}
+
+/* ── 離線佇列：先存手機，有網路時上傳 ── */
+let FLUSHING = false;
+function qGet(){ try { return JSON.parse(store('st_queue') || '[]'); } catch (e) { return []; } }
+function qSet(q){ store('st_queue', JSON.stringify(q)); updNet(); }
+function enqueue(item){
+  const q = qGet().filter(x => !(x.date === item.date && x.name === item.name)); q.push(item); qSet(q);
+  flush();
+}
+function flush(){
+  if (FLUSHING) return;
+  const batch = qGet(); if (!batch.length) return;
+  FLUSHING = true;
+  api('saveStaffTemp', [batch]).then(() => {
+    FLUSHING = false;
+    const sent = new Set(batch.map(x => JSON.stringify(x)));
+    const rest = qGet().filter(x => !sent.has(JSON.stringify(x))); // 上傳期間新登記的留著下次送
+    batch.forEach(b => { if (b.date === $('date').value) { if (b.temp === '') delete REC[b.name]; else REC[b.name] = { temp: b.temp, time: b.time }; } });
+    qSet(rest); render();
+    if (!rest.length) setMsg('✓ 已上傳，值周日誌會自動同步');
+    else flush();
+  }).catch(e => {
+    FLUSHING = false;
+    if (/不合理/.test(e.message)) { qSet([]); setMsg('⚠ ' + e.message + '，請重新登記', true); render(); return; }
+    updNet(e);
+  });
+}
+function updNet(e){
+  const n = qGet().length;
+  if (n) setMsg((navigator.onLine ? '⏳ ' : '📴 離線中，') + n + ' 筆待上傳' + (e && navigator.onLine ? '（稍後自動重試）' : '，恢復網路後自動上傳'), true);
+}
+function setMsg(t, bad){ $('msg').textContent = t; $('msg').className = 'msg' + (bad ? ' bad' : ''); }
+setInterval(flush, 15000);
+window.addEventListener('online', flush);
+setInterval(() => { if (!$('modal').classList.contains('show') && $('date').value === localToday()) load(true); }, 60000);
+
+/* ── 日期、月報表 ── */
+function shift(n){ const d = new Date($('date').value + 'T00:00:00'); d.setDate(d.getDate() + n); $('date').value = d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()); load(); }
+function goToday(){ $('date').value = localToday(); load(); }
+function report(){
+  const m = $('month').value; if (!m) return;
+  $('repMsg').textContent = '產生中…';
+  api('makeStaffTempReport', [m]).then(r => {
+    $('repMsg').innerHTML = `完成：<a href="${r.url}" target="_blank">開啟「${esc(r.name)}」</a>（需用試算表擁有者帳號開啟）`;
+  }).catch(e => { $('repMsg').textContent = '失敗：' + e.message; });
+}
+
+$('date').value = localToday(); $('date').onchange = () => load();
+$('month').value = localToday().slice(0, 7);
+load(); flush();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
