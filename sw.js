@@ -1,5 +1,5 @@
 // 工作人員體溫：把畫面存在手機裡，沒網路也能打開（資料仍由頁面自己的離線佇列處理）
-const CACHE = 'st-app-v2';
+const CACHE = 'st-app-v3';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

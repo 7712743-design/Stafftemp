@@ -145,7 +145,7 @@ function render(){
     if (t != null) { cnt++; if (t >= FEVER) hot.push(s.name + ' ' + t.toFixed(1) + '°C'); }
     const cls = t == null ? '' : (t >= FEVER ? 'hot' : 'done');
     return `<div class="p ${cls} ${pend[s.name] ? 'wait' : ''}" onclick="openM(${i})">
-      <div class="n">${esc(s.name)}${s.partTime ? '<span class="tag">兼職</span>' : ''}</div>
+      <div class="n">${esc(s.name)}</div>
       <div class="t">${t == null ? '—' : t.toFixed(1)}</div>
       <div class="s">${r && r.time ? esc(r.time) : '未登記'}</div></div>`;
   }).join('');
@@ -160,7 +160,7 @@ function render(){
 function openM(i){
   CUR = STAFF[i];
   const r = REC[CUR.name];
-  $('mName').textContent = CUR.name + (CUR.partTime ? '（兼職）' : '');
+  $('mName').textContent = CUR.name;
   $('tIn').value = r && r.temp ? r.temp : '';
   $('quick').innerHTML = ['35.8','36.0','36.1','36.2','36.3','36.4','36.5','36.6','36.7','36.8']
     .map(v => `<button onclick="pick('${v}')">${v}</button>`).join(''); // 點常用溫度＝直接儲存
